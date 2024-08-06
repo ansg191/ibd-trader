@@ -24,6 +24,8 @@ jobs:
       - uses: bufbuild/buf-action@v1
         with:
           setup_only: true
+      - name: Install mockgen
+        run: go install go.uber.org/mock/mockgen@latest
       - name: Generate
         run: go generate -v ./...
       - name: Build
@@ -45,6 +47,8 @@ jobs:
       - uses: bufbuild/buf-action@v1
         with:
           setup_only: true
+      - name: Install mockgen
+        run: go install go.uber.org/mock/mockgen@latest
       - name: Generate
         run: go generate -v ./...
       - name: golangci-lint
