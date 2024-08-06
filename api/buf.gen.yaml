@@ -10,9 +10,11 @@ plugins:
   - remote: buf.build/protocolbuffers/go
     out: gen
     opt: paths=source_relative
-  - remote: buf.build/grpc/go:v1.5.1
+  - remote: buf.build/grpc/go
     out: gen
     opt:
       - paths=source_relative
+  - remote: buf.build/bufbuild/es:v2.0.0
+    out: gen
 inputs:
   - directory: proto
