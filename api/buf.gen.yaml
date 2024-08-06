@@ -5,7 +5,7 @@ managed:
     - module: buf.build/googleapis/googleapis
   override:
     - file_option: go_package_prefix
-      value: github.com/ansg191/ibd-trader/api/gen
+      value: github.com/ansg191/ibd-trader-backend/api/gen
 plugins:
   - remote: buf.build/protocolbuffers/go
     out: gen
