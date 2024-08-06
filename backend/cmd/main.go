@@ -53,7 +53,9 @@ func main() {
 
 	// Connect to the database
 	db, err := connectDB(logger, cfg)
-	defer db.Close()
+	defer func(db database.Database) {
+		_ = db.Close()
+	}(db)
 	if err != nil {
 		log.Fatal("Unable to connect to database: ", err)
 	}

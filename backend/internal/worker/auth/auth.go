@@ -153,7 +153,7 @@ func hasValidCookies(ctx context.Context, store database.CookieStore, user strin
 	}
 
 	// If the user has non-degraded cookies, return true
-	if cookies != nil && len(cookies) > 0 {
+	if len(cookies) > 0 {
 		return true, nil
 	}
 	return false, nil

@@ -79,7 +79,7 @@ func (m *Manager) Run(ctx context.Context) {
 		case <-timer.C:
 			nextExec := m.schedule.Next(nextTime)
 			m.scrapeIBD50(ctx, nextExec)
-		case _ = <-ch:
+		case <-ch:
 			nextExec := m.schedule.Next(time.Now())
 			m.scrapeIBD50(ctx, nextExec)
 		case <-ctx.Done():
