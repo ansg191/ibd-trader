@@ -99,11 +99,11 @@ func main() {
 
 	// Start the gRPC server
 	go func() {
-		server, err := server.New(ctx, cfg.Server.Port, db, redisClient)
+		s, err := server.New(ctx, cfg.Server.Port, db, redisClient, client)
 		if err != nil {
 			log.Fatal("Unable to create gRPC server: ", err)
 		}
-		if err := server.Serve(ctx); err != nil {
+		if err := s.Serve(ctx); err != nil {
 			slog.ErrorContext(ctx, "Unable to start gRPC server", "error", err)
 		}
 		// Cancel the context when the server stops

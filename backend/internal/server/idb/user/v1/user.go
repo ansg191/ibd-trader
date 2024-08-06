@@ -6,6 +6,7 @@ import (
 
 	pb "github.com/ansg191/ibd-trader-backend/api/gen/idb/user/v1"
 	"github.com/ansg191/ibd-trader-backend/internal/database"
+	"github.com/ansg191/ibd-trader-backend/internal/ibd"
 
 	"github.com/mennanov/fmutils"
 	"google.golang.org/grpc/codes"
@@ -16,11 +17,12 @@ import (
 type Server struct {
 	pb.UnimplementedUserServiceServer
 
-	db database.UserStore
+	db     database.UserStore
+	client *ibd.Client
 }
 
-func New(db database.UserStore) *Server {
-	return &Server{db: db}
+func New(db database.UserStore, client *ibd.Client) *Server {
+	return &Server{db: db, client: client}
 }
 
 func (u *Server) CreateUser(ctx context.Context, request *pb.CreateUserRequest) (*pb.CreateUserResponse, error) {
@@ -90,5 +92,22 @@ func (u *Server) UpdateUser(ctx context.Context, request *pb.UpdateUserRequest) 
 	newUser.IbdPassword = nil
 	return &pb.UpdateUserResponse{
 		User: newUser,
+	}, nil
+}
+
+func (u *Server) CheckIBDUsername(ctx context.Context, req *pb.CheckIBDUsernameRequest) (*pb.CheckIBDUsernameResponse, error) {
+	username := req.IbdUsername
+	if username == "" {
+		return nil, status.Errorf(codes.InvalidArgument, "username cannot be empty")
+	}
+
+	// Check if the username exists
+	exists, err := u.client.CheckIBDUsername(ctx, username)
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "unable to check username: %v", err)
+	}
+
+	return &pb.CheckIBDUsernameResponse{
+		Exists: exists,
 	}, nil
 }
