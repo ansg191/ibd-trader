@@ -1,4 +1,4 @@
-package server2
+package server
 
 import (
 	"context"
@@ -6,15 +6,14 @@ import (
 	"log/slog"
 	"net"
 
-	spb "ibd-trader/api/gen/idb/stock/v1"
-	upb "ibd-trader/api/gen/idb/user/v1"
-	"ibd-trader/internal/database"
-	"ibd-trader/internal/leader/manager/ibd/scrape"
-	"ibd-trader/internal/redis/taskqueue"
-	"ibd-trader/internal/server2/idb/stock/v1"
-	"ibd-trader/internal/server2/idb/user/v1"
-
 	"cloud.google.com/go/longrunning/autogen/longrunningpb"
+	spb "github.com/ansg191/ibd-trader-backend/api/gen/idb/stock/v1"
+	upb "github.com/ansg191/ibd-trader-backend/api/gen/idb/user/v1"
+	"github.com/ansg191/ibd-trader-backend/internal/database"
+	"github.com/ansg191/ibd-trader-backend/internal/leader/manager/ibd/scrape"
+	"github.com/ansg191/ibd-trader-backend/internal/redis/taskqueue"
+	"github.com/ansg191/ibd-trader-backend/internal/server/idb/stock/v1"
+	"github.com/ansg191/ibd-trader-backend/internal/server/idb/user/v1"
 	"github.com/redis/go-redis/v9"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/reflection"

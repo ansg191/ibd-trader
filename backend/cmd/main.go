@@ -10,16 +10,16 @@ import (
 	"os/signal"
 	"time"
 
-	"ibd-trader/internal/analyzer/openai"
-	auth2 "ibd-trader/internal/auth"
-	"ibd-trader/internal/config"
-	"ibd-trader/internal/database"
-	"ibd-trader/internal/ibd"
-	"ibd-trader/internal/keys"
-	"ibd-trader/internal/leader/election"
-	"ibd-trader/internal/leader/manager"
-	"ibd-trader/internal/server2"
-	"ibd-trader/internal/worker"
+	"github.com/ansg191/ibd-trader-backend/internal/analyzer/openai"
+	auth2 "github.com/ansg191/ibd-trader-backend/internal/auth"
+	"github.com/ansg191/ibd-trader-backend/internal/config"
+	"github.com/ansg191/ibd-trader-backend/internal/database"
+	"github.com/ansg191/ibd-trader-backend/internal/ibd"
+	"github.com/ansg191/ibd-trader-backend/internal/keys"
+	"github.com/ansg191/ibd-trader-backend/internal/leader/election"
+	"github.com/ansg191/ibd-trader-backend/internal/leader/manager"
+	"github.com/ansg191/ibd-trader-backend/internal/server"
+	"github.com/ansg191/ibd-trader-backend/internal/worker"
 
 	"github.com/lmittmann/tint"
 	"github.com/redis/go-redis/v9"
@@ -99,7 +99,7 @@ func main() {
 
 	// Start the gRPC server
 	go func() {
-		server, err := server2.New(ctx, cfg.Server.Port, db, redisClient)
+		server, err := server.New(ctx, cfg.Server.Port, db, redisClient)
 		if err != nil {
 			log.Fatal("Unable to create gRPC server: ", err)
 		}

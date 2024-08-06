@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"ibd-trader/internal/database"
+	"github.com/ansg191/ibd-trader-backend/internal/database"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"

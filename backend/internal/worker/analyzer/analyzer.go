@@ -5,9 +5,9 @@ import (
 	"log/slog"
 	"time"
 
-	"ibd-trader/internal/analyzer"
-	"ibd-trader/internal/database"
-	"ibd-trader/internal/redis/taskqueue"
+	"github.com/ansg191/ibd-trader-backend/internal/analyzer"
+	"github.com/ansg191/ibd-trader-backend/internal/database"
+	"github.com/ansg191/ibd-trader-backend/internal/redis/taskqueue"
 
 	"github.com/redis/go-redis/v9"
 )

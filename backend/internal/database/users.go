@@ -6,7 +6,7 @@ import (
 	"errors"
 	"fmt"
 
-	"ibd-trader/internal/keys"
+	"github.com/ansg191/ibd-trader-backend/internal/keys"
 )
 
 type UserStore interface {

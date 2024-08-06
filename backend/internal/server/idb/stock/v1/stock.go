@@ -5,10 +5,10 @@ import (
 	"fmt"
 	"log/slog"
 
-	pb "ibd-trader/api/gen/idb/stock/v1"
-	"ibd-trader/internal/database"
-	"ibd-trader/internal/leader/manager/ibd/scrape"
-	"ibd-trader/internal/redis/taskqueue"
+	pb "github.com/ansg191/ibd-trader-backend/api/gen/idb/stock/v1"
+	"github.com/ansg191/ibd-trader-backend/internal/database"
+	"github.com/ansg191/ibd-trader-backend/internal/leader/manager/ibd/scrape"
+	"github.com/ansg191/ibd-trader-backend/internal/redis/taskqueue"
 
 	"cloud.google.com/go/longrunning/autogen/longrunningpb"
 	"google.golang.org/grpc/codes"

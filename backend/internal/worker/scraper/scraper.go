@@ -7,11 +7,11 @@ import (
 	"log/slog"
 	"time"
 
-	"ibd-trader/internal/database"
-	"ibd-trader/internal/ibd"
-	"ibd-trader/internal/leader/manager/ibd/scrape"
-	"ibd-trader/internal/redis/taskqueue"
-	"ibd-trader/internal/worker/analyzer"
+	"github.com/ansg191/ibd-trader-backend/internal/database"
+	"github.com/ansg191/ibd-trader-backend/internal/ibd"
+	"github.com/ansg191/ibd-trader-backend/internal/leader/manager/ibd/scrape"
+	"github.com/ansg191/ibd-trader-backend/internal/redis/taskqueue"
+	"github.com/ansg191/ibd-trader-backend/internal/worker/analyzer"
 
 	"github.com/redis/go-redis/v9"
 )

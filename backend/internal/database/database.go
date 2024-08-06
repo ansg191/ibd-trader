@@ -11,8 +11,8 @@ import (
 	"sync"
 	"time"
 
-	"ibd-trader/db"
-	"ibd-trader/internal/keys"
+	"github.com/ansg191/ibd-trader-backend/db"
+	"github.com/ansg191/ibd-trader-backend/internal/keys"
 
 	"github.com/golang-migrate/migrate/v4"
 	_ "github.com/golang-migrate/migrate/v4/database/postgres"

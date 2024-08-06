@@ -6,11 +6,11 @@ import (
 	"log/slog"
 	"sync"
 
-	"ibd-trader/internal/config"
-	"ibd-trader/internal/database"
-	"ibd-trader/internal/ibd"
-	"ibd-trader/internal/leader/manager/ibd/auth"
-	ibd2 "ibd-trader/internal/leader/manager/ibd/scrape"
+	"github.com/ansg191/ibd-trader-backend/internal/config"
+	"github.com/ansg191/ibd-trader-backend/internal/database"
+	"github.com/ansg191/ibd-trader-backend/internal/ibd"
+	"github.com/ansg191/ibd-trader-backend/internal/leader/manager/ibd/auth"
+	ibd2 "github.com/ansg191/ibd-trader-backend/internal/leader/manager/ibd/scrape"
 
 	"github.com/redis/go-redis/v9"
 	"github.com/robfig/cron/v3"

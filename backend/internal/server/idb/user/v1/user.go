@@ -4,8 +4,8 @@ import (
 	"context"
 	"errors"
 
-	pb "ibd-trader/api/gen/idb/user/v1"
-	"ibd-trader/internal/database"
+	pb "github.com/ansg191/ibd-trader-backend/api/gen/idb/user/v1"
+	"github.com/ansg191/ibd-trader-backend/internal/database"
 
 	"github.com/mennanov/fmutils"
 	"google.golang.org/grpc/codes"

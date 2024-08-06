@@ -8,7 +8,7 @@ import (
 	"net/url"
 	"time"
 
-	"ibd-trader/internal/database"
+	"github.com/ansg191/ibd-trader-backend/internal/database"
 )
 
 const (

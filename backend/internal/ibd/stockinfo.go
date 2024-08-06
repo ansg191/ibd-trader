@@ -8,8 +8,8 @@ import (
 	"strconv"
 	"strings"
 
-	"ibd-trader/internal/database"
-	"ibd-trader/internal/utils"
+	"github.com/ansg191/ibd-trader-backend/internal/database"
+	"github.com/ansg191/ibd-trader-backend/internal/utils"
 
 	"github.com/Rhymond/go-money"
 	"golang.org/x/net/html"

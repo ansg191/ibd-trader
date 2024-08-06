@@ -8,7 +8,7 @@ import (
 	"net/http"
 	"time"
 
-	"ibd-trader/internal/keys"
+	"github.com/ansg191/ibd-trader-backend/internal/keys"
 )
 
 type CookieStore interface {

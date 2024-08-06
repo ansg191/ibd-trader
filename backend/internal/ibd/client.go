@@ -10,7 +10,7 @@ import (
 	"net/url"
 	"strconv"
 
-	"ibd-trader/internal/database"
+	"github.com/ansg191/ibd-trader-backend/internal/database"
 )
 
 var ErrNoAvailableCookies = errors.New("no available cookies")
