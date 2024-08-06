@@ -20,6 +20,8 @@ service UserService {
   rpc CreateUser(CreateUserRequest) returns (CreateUserResponse);
   rpc GetUser(GetUserRequest) returns (GetUserResponse);
   rpc UpdateUser(UpdateUserRequest) returns (UpdateUserResponse);
+
+  rpc CheckIBDUsername(CheckIBDUsernameRequest) returns (CheckIBDUsernameResponse);
 }
 
 message CreateUserRequest {
@@ -45,4 +47,12 @@ message UpdateUserRequest {
 
 message UpdateUserResponse {
   User user = 1;
+}
+
+message CheckIBDUsernameRequest {
+  string ibd_username = 1;
+}
+
+message CheckIBDUsernameResponse {
+  bool exists = 1;
 }
