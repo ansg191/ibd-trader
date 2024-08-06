@@ -18,6 +18,8 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: stable
+      - name: Generate
+        run: go generate -v ./...
       - name: Build
         run: go build -v ./...
       - name: Test
@@ -31,6 +33,8 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: stable
+      - name: Generate
+        run: go generate -v ./...
       - name: golangci-lint
         uses: golangci/golangci-lint-action@v6
         with:

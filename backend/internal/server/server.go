@@ -19,6 +19,8 @@ import (
 	"google.golang.org/grpc/reflection"
 )
 
+//go:generate make -C ../../api/ generate
+
 type Server struct {
 	s    *grpc.Server
 	port uint16
