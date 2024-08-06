@@ -12,6 +12,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
+      - name: Install
+        run: bun install --frozen-lockfile
       - name: Check formatting
         run: bun run prettier-check
 
@@ -20,5 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
+      - name: Install
+        run: bun install --frozen-lockfile
       - name: Lint
         run: bun run lint
