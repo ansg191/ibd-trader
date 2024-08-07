@@ -1,8 +1,10 @@
-package ibd
+package scrapfly
 
 import (
 	"fmt"
+	"io"
 	"net/http"
+	"strings"
 	"time"
 )
 
@@ -224,4 +226,28 @@ func (c *ScraperCookie) FromHTTPCookie(cookie *http.Cookie) {
 		Value:    cookie.Value,
 		Version:  "",
 	}
+}
+
+func (r *ScraperResponse) ToHTTPResponse() (*http.Response, error) {
+	resp := &http.Response{
+		StatusCode:    r.Result.StatusCode,
+		Header:        make(http.Header),
+		Body:          io.NopCloser(strings.NewReader(r.Result.Content)),
+		ContentLength: int64(len(r.Result.Content)),
+		Close:         true,
+	}
+
+	for k, v := range r.Result.ResponseHeaders {
+		resp.Header.Set(k, v)
+	}
+
+	for _, c := range r.Result.Cookies {
+		cookie, err := c.ToHTTPCookie()
+		if err != nil {
+			return nil, err
+		}
+		resp.Header.Add("Set-Cookie", cookie.String())
+	}
+
+	return resp, nil
 }

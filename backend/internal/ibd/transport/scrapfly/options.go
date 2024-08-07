@@ -1,4 +1,4 @@
-package ibd
+package scrapfly
 
 const BaseURL = "https://api.scrapfly.io/scrape"
 

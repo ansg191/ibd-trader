@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 )
 
@@ -41,18 +42,26 @@ func (c *Client) checkIBDUsername(ctx context.Context, cfg *authConfig, username
 	req.Header.Set("X-REQUEST-EDITIONID", "IBD-EN_US")
 	req.Header.Set("X-REQUEST-SCHEME", "https")
 
-	resp, err := c.Do(req)
+	resp, err := c.DoWithStatus(req, []int{http.StatusOK, http.StatusUnauthorized})
 	if err != nil {
 		return false, err
 	}
+	defer func(Body io.ReadCloser) {
+		_ = Body.Close()
+	}(resp.Body)
 
-	if resp.Result.StatusCode == http.StatusUnauthorized {
+	if resp.StatusCode == http.StatusUnauthorized {
 		return false, nil
-	} else if resp.Result.StatusCode != http.StatusOK {
+	} else if resp.StatusCode != http.StatusOK {
+		contentBytes, err := io.ReadAll(resp.Body)
+		if err != nil {
+			return false, fmt.Errorf("failed to read response body: %w", err)
+		}
+		content := string(contentBytes)
 		return false, fmt.Errorf(
 			"unexpected status code %d: %s",
-			resp.Result.StatusCode,
-			resp.Result.Content,
+			resp.StatusCode,
+			content,
 		)
 	}
 	return true, nil

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"log/slog"
 	"net/http"
 )
@@ -24,17 +25,25 @@ func (c *Client) UserInfo(ctx context.Context, cookie *http.Cookie) (*UserProfil
 	if err != nil {
 		return nil, err
 	}
+	defer func(Body io.ReadCloser) {
+		_ = Body.Close()
+	}(resp.Body)
 
-	if resp.Result.StatusCode != http.StatusOK {
+	content, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return nil, fmt.Errorf("failed to read response body: %w", err)
+	}
+
+	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf(
 			"unexpected status code %d: %s",
-			resp.Result.StatusCode,
-			resp.Result.Content,
+			resp.StatusCode,
+			string(content),
 		)
 	}
 
 	up := new(UserProfile)
-	if err = up.UnmarshalJSON([]byte(resp.Result.Content)); err != nil {
+	if err = up.UnmarshalJSON(content); err != nil {
 		return nil, err
 	}
 

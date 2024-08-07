@@ -47,12 +47,7 @@ func (c *Client) GetIBD50(ctx context.Context) ([]*Stock, error) {
 	req.Header.Add("x-newrelic-id", "VwUOV1dTDhABV1FRBgQOVVUF")
 	req.Header.Add("x-requested-with", "XMLHttpRequest")
 
-	// Clone client to add proxy
-	client := *(c.client)
-	transport := http.DefaultTransport.(*http.Transport).Clone()
-	transport.Proxy = http.ProxyURL(c.proxyUrl)
-
-	resp, err := client.Do(req)
+	resp, err := c.Do(req)
 	if err != nil {
 		return nil, err
 	}

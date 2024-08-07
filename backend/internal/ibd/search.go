@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"net/url"
 	"time"
@@ -37,17 +38,24 @@ func (c *Client) Search(ctx context.Context, symbol string) (database.Stock, err
 	if err != nil {
 		return database.Stock{}, err
 	}
+	defer func(Body io.ReadCloser) {
+		_ = Body.Close()
+	}(resp.Body)
 
-	if resp.Result.StatusCode != http.StatusOK {
+	if resp.StatusCode != http.StatusOK {
+		content, err := io.ReadAll(resp.Body)
+		if err != nil {
+			return database.Stock{}, fmt.Errorf("failed to read response body: %w", err)
+		}
 		return database.Stock{}, fmt.Errorf(
 			"unexpected status code %d: %s",
-			resp.Result.StatusCode,
-			resp.Result.Content,
+			resp.StatusCode,
+			string(content),
 		)
 	}
 
 	var sr searchResponse
-	if err = json.Unmarshal([]byte(resp.Result.Content), &sr); err != nil {
+	if err = json.NewDecoder(resp.Body).Decode(&sr); err != nil {
 		return database.Stock{}, err
 	}
 
