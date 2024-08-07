@@ -154,10 +154,10 @@ func setupIBDClient(cfg *config.Config, db database.Database) (*ibd.Client, erro
 	t := http.DefaultTransport.(*http.Transport).Clone()
 	t.Proxy = http.ProxyURL(pUrl)
 	transports := []transport.Transport{
-		&http.Client{Transport: t},                       // Default proxied transport
-		scrapfly.New(http.DefaultClient, cfg.IBD.APIKey), // Scrapfly transport
+		transport.NewStandardTransport(&http.Client{Transport: t}), // Default proxied transport
+		scrapfly.New(http.DefaultClient, cfg.IBD.APIKey),           // Scrapfly transport
 	}
-	client := ibd.NewClient(transports, db)
+	client := ibd.NewClient(db, transports...)
 	return client, nil
 }
 

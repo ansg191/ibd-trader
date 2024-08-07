@@ -195,9 +195,7 @@ func TestClient_Search(t *testing.T) {
 			tp := httpmock.NewMockTransport()
 			tp.RegisterResponder("GET", searchUrl, httpmock.NewStringResponder(200, tt.response))
 
-			client := NewClient([]transport.Transport{
-				&http.Client{Transport: tp},
-			}, new(cookieSourceStub))
+			client := NewClient(new(cookieSourceStub), transport.NewStandardTransport(&http.Client{Transport: tp}))
 
 			tt.f(t, client)
 		})

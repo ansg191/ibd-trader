@@ -30,6 +30,10 @@ func New(client *http.Client, apiKey string, opts ...ScrapeOption) *ScrapflyTran
 	}
 }
 
+func (s *ScrapflyTransport) String() string {
+	return "scrapfly"
+}
+
 func (s *ScrapflyTransport) Do(req *http.Request) (*http.Response, error) {
 	// Construct scrape request URL
 	scrapeUrl, err := url.Parse(s.options.baseURL)
@@ -68,6 +72,10 @@ func (s *ScrapflyTransport) Do(req *http.Request) (*http.Response, error) {
 
 	// Convert scraper response to http.Response
 	return scraperResponse.ToHTTPResponse()
+}
+
+func (s *ScrapflyTransport) Properties() transport.Properties {
+	return transport.PropertiesReliable
 }
 
 func (s *ScrapflyTransport) constructRawQuery(u *url.URL, headers http.Header) string {

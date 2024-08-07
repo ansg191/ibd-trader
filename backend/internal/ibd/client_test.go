@@ -16,10 +16,7 @@ func TestClient_getCookie(t *testing.T) {
 	t.Run("no cookies", func(t *testing.T) {
 		t.Parallel()
 
-		client := NewClient(
-			nil,
-			new(emptyCookieSourceStub),
-		)
+		client := NewClient(new(emptyCookieSourceStub))
 
 		_, _, err := client.getCookie(context.Background(), nil)
 		assert.ErrorIs(t, err, ErrNoAvailableCookies)
@@ -28,10 +25,7 @@ func TestClient_getCookie(t *testing.T) {
 	t.Run("no cookies by subject", func(t *testing.T) {
 		t.Parallel()
 
-		client := NewClient(
-			nil,
-			new(emptyCookieSourceStub),
-		)
+		client := NewClient(new(emptyCookieSourceStub))
 
 		subject := "test"
 		_, _, err := client.getCookie(context.Background(), &subject)
@@ -41,10 +35,7 @@ func TestClient_getCookie(t *testing.T) {
 	t.Run("get any cookie", func(t *testing.T) {
 		t.Parallel()
 
-		client := NewClient(
-			nil,
-			new(emptyCookieSourceStub),
-		)
+		client := NewClient(new(cookieSourceStub))
 
 		id, cookie, err := client.getCookie(context.Background(), nil)
 		require.NoError(t, err)
@@ -59,10 +50,7 @@ func TestClient_getCookie(t *testing.T) {
 	t.Run("get cookie by subject", func(t *testing.T) {
 		t.Parallel()
 
-		client := NewClient(
-			nil,
-			new(emptyCookieSourceStub),
-		)
+		client := NewClient(new(cookieSourceStub))
 
 		subject := "test"
 		id, cookie, err := client.getCookie(context.Background(), &subject)
