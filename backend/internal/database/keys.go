@@ -6,19 +6,14 @@ import (
 	"time"
 )
 
-type KeyStore interface {
-	AddKey(ctx context.Context, keyName string, key []byte) (int, error)
-	GetKey(ctx context.Context, keyId int) (*Key, error)
-}
-
-func (d *database) AddKey(ctx context.Context, keyName string, key []byte) (int, error) {
-	row, err := d.queryRow(ctx, d.db, "keys/add_key", keyName, key)
-	if err != nil {
-		return 0, fmt.Errorf("unable to add key: %w", err)
-	}
+func AddKey(ctx context.Context, exec Executor, keyName string, key []byte) (int, error) {
+	row := exec.QueryRowContext(ctx, `
+INSERT INTO keys (kms_key_name, encrypted_key)
+VALUES ($1, $2)
+RETURNING id;`, keyName, key)
 
 	var keyId int
-	err = row.Scan(&keyId)
+	err := row.Scan(&keyId)
 	if err != nil {
 		return 0, fmt.Errorf("unable to scan key id: %w", err)
 	}
@@ -26,14 +21,14 @@ func (d *database) AddKey(ctx context.Context, keyName string, key []byte) (int,
 	return keyId, nil
 }
 
-func (d *database) GetKey(ctx context.Context, keyId int) (*Key, error) {
-	row, err := d.queryRow(ctx, d.db, "keys/get_key", keyId)
-	if err != nil {
-		return nil, fmt.Errorf("unable to get key: %w", err)
-	}
+func GetKey(ctx context.Context, exec Executor, keyId int) (*Key, error) {
+	row := exec.QueryRowContext(ctx, `
+SELECT id, kms_key_name, encrypted_key, created_at
+FROM keys
+WHERE id = $1;`, keyId)
 
 	key := &Key{}
-	err = row.Scan(&key.Id, &key.Name, &key.Key, &key.Created)
+	err := row.Scan(&key.Id, &key.Name, &key.Key, &key.Created)
 	if err != nil {
 		return nil, fmt.Errorf("unable to scan key: %w", err)
 	}

@@ -25,7 +25,7 @@ func RunScraper(
 	ctx context.Context,
 	redis *redis.Client,
 	client *ibd.Client,
-	store database.StockStore,
+	db database.TransactionExecutor,
 	name string,
 ) error {
 	queue, err := taskqueue.New(
@@ -55,7 +55,7 @@ func RunScraper(
 		case <-ctx.Done():
 			return ctx.Err()
 		default:
-			waitForTask(ctx, queue, aQueue, client, store)
+			waitForTask(ctx, queue, aQueue, client, db)
 		}
 	}
 }
@@ -65,7 +65,7 @@ func waitForTask(
 	queue taskqueue.TaskQueue[scrape.TaskInfo],
 	aQueue taskqueue.TaskQueue[analyzer.TaskInfo],
 	client *ibd.Client,
-	store database.StockStore,
+	db database.TransactionExecutor,
 ) {
 	task, err := queue.Dequeue(ctx, lockTimeout, dequeueTimeout)
 	if err != nil {
@@ -80,7 +80,7 @@ func waitForTask(
 	ch := make(chan error)
 	go func() {
 		defer close(ch)
-		ch <- scrapeUrl(ctx, client, store, aQueue, task.Data.Symbol)
+		ch <- scrapeUrl(ctx, client, db, aQueue, task.Data.Symbol)
 	}()
 
 	ticker := time.NewTicker(lockTimeout / 5)
@@ -127,14 +127,14 @@ func waitForTask(
 func scrapeUrl(
 	ctx context.Context,
 	client *ibd.Client,
-	store database.StockStore,
+	db database.TransactionExecutor,
 	aQueue taskqueue.TaskQueue[analyzer.TaskInfo],
 	symbol string,
 ) error {
 	ctx, cancel := context.WithTimeout(ctx, lockTimeout)
 	defer cancel()
 
-	stockUrl, err := getStockUrl(ctx, store, client, symbol)
+	stockUrl, err := getStockUrl(ctx, db, client, symbol)
 	if err != nil {
 		return fmt.Errorf("failed to get stock url: %w", err)
 	}
@@ -146,7 +146,7 @@ func scrapeUrl(
 	}
 
 	// Add stock info to the database.
-	id, err := store.AddStockInfo(ctx, info)
+	id, err := database.AddStockInfo(ctx, db, info)
 	if err != nil {
 		return fmt.Errorf("failed to add stock info: %w", err)
 	}
@@ -162,9 +162,9 @@ func scrapeUrl(
 	return nil
 }
 
-func getStockUrl(ctx context.Context, store database.StockStore, client *ibd.Client, symbol string) (string, error) {
+func getStockUrl(ctx context.Context, db database.TransactionExecutor, client *ibd.Client, symbol string) (string, error) {
 	// Get the stock from the database.
-	stock, err := store.GetStock(ctx, symbol)
+	stock, err := database.GetStock(ctx, db, symbol)
 	if err == nil {
 		return stock.IBDUrl, nil
 	}
@@ -182,7 +182,7 @@ func getStockUrl(ctx context.Context, store database.StockStore, client *ibd.Cli
 	}
 
 	// Add the stock to the database.
-	err = store.AddStock(ctx, stock)
+	err = database.AddStock(ctx, db, stock)
 	if err != nil {
 		return "", fmt.Errorf("failed to add stock: %w", err)
 	}

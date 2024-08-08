@@ -9,6 +9,8 @@ import (
 	"net/http"
 	"net/url"
 	"strconv"
+
+	"github.com/ansg191/ibd-trader-backend/internal/database"
 )
 
 const ibd50Url = "https://research.investors.com/Services/SiteAjaxService.asmx/GetIBD50?sortcolumn1=%22ibd100rank%22&sortOrder1=%22asc%22&sortcolumn2=%22%22&sortOrder2=%22ASC%22"
@@ -63,7 +65,7 @@ func (c *Client) GetIBD50(ctx context.Context) ([]*Stock, error) {
 	// If there are less than 10 stocks in the IBD50 list, it's likely that authentication failed.
 	if len(ibd50Resp.D.ETablesDataList) < 10 {
 		// Report cookie failure to DB
-		if err = c.cookies.ReportCookieFailure(ctx, cookieId); err != nil {
+		if err = database.ReportCookieFailure(ctx, c.db, cookieId); err != nil {
 			slog.Error("Failed to report cookie failure", "error", err)
 		}
 		return nil, errors.New("failed to get IBD50 list")

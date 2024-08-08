@@ -162,8 +162,6 @@ const emptySearchResponseJSON = `
 }`
 
 func TestClient_Search(t *testing.T) {
-	t.Parallel()
-
 	tests := []struct {
 		name     string
 		response string
@@ -195,7 +193,11 @@ func TestClient_Search(t *testing.T) {
 			tp := httpmock.NewMockTransport()
 			tp.RegisterResponder("GET", searchUrl, httpmock.NewStringResponder(200, tt.response))
 
-			client := NewClient(new(cookieSourceStub), transport.NewStandardTransport(&http.Client{Transport: tp}))
+			client := NewClient(
+				db,
+				new(kmsStub),
+				transport.NewStandardTransport(&http.Client{Transport: tp}),
+			)
 
 			tt.f(t, client)
 		})
