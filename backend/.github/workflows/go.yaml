@@ -14,15 +14,10 @@ jobs:
     runs-on: ubuntu-latest
 
     services:
-      redis:
-        image: redis
+      dind:
+        image: docker:dind-rootless
         ports:
-          - 6379:6379
-        options: >-
-          --health-cmd "redis-cli ping"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
+          - 2375:2375
 
     steps:
       - uses: actions/checkout@v4
@@ -43,8 +38,6 @@ jobs:
         run: go build -v ./...
       - name: Test
         run: go test -v ./...
-        env:
-          REDIS_ADDR: "localhost:6379"
 
   lint:
     runs-on: ubuntu-latest
