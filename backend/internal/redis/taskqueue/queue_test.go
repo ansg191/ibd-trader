@@ -40,7 +40,7 @@ func TestMain(m *testing.M) {
 		log.Fatalf("Could not start resource: %s", err)
 	}
 
-	_ = resource.Expire(60)
+	//_ = resource.Expire(60)
 
 	if err = pool.Retry(func() error {
 		client = redis.NewClient(&redis.Options{
@@ -161,7 +161,7 @@ func TestTaskQueue(t *testing.T) {
 				assert.Equal(t, "hello", task.Data)
 
 				// Complete the task
-				err = q.Complete(context.Background(), task.ID, nil)
+				err = q.Complete(context.Background(), task.ID, "done")
 				require.NoError(t, err)
 
 				// Try to dequeue the task again
@@ -354,7 +354,7 @@ func TestTaskQueue_List(t *testing.T) {
 				task2, err := q.Enqueue(context.Background(), "world")
 				require.NoError(t, err)
 
-				err = q.Complete(context.Background(), task1.ID, nil)
+				err = q.Complete(context.Background(), task1.ID, "done")
 				require.NoError(t, err)
 
 				tasks, err := q.List(context.Background(), TaskID{}, TaskID{}, 100)
@@ -363,33 +363,8 @@ func TestTaskQueue_List(t *testing.T) {
 				assert.Equal(t, task2, tasks[0])
 
 				assert.Equal(t, "hello", tasks[1].Data)
-				assert.Equal(t, true, tasks[1].Done)
-				assert.Equal(t, "", tasks[1].Error)
-			},
-		},
-		{
-			name: "failed tasks",
-			f: func(t *testing.T) {
-				q, err := New[string](context.Background(), client, "test", "worker")
-				require.NoError(t, err)
-				require.NotNil(t, q)
-
-				task1, err := q.Enqueue(context.Background(), "hello")
-				require.NoError(t, err)
-				task2, err := q.Enqueue(context.Background(), "world")
-				require.NoError(t, err)
-
-				err = q.Complete(context.Background(), task1.ID, errors.New("failed"))
-				require.NoError(t, err)
-
-				tasks, err := q.List(context.Background(), TaskID{}, TaskID{}, 100)
-				require.NoError(t, err)
-				assert.Len(t, tasks, 2)
-				assert.Equal(t, task2, tasks[0])
-
-				assert.Equal(t, "hello", tasks[1].Data)
-				assert.Equal(t, true, tasks[1].Done)
-				assert.Equal(t, "failed", tasks[1].Error)
+				require.IsType(t, &TaskResultSuccess{}, tasks[1].Result)
+				assert.Equal(t, "done", tasks[1].Result.(*TaskResultSuccess).Result)
 			},
 		},
 	}
@@ -430,12 +405,20 @@ func TestTaskQueue_Return(t *testing.T) {
 
 				id := claimAndFail(t, q, lockTimeout)
 
-				task3, err := q.Dequeue(context.Background(), lockTimeout, 10*time.Millisecond)
+				task2, err := q.Dequeue(context.Background(), lockTimeout, 10*time.Millisecond)
 				require.NoError(t, err)
-				require.NotNil(t, task3)
-				assert.Equal(t, task3.ID, id)
-				assert.Equal(t, task1.Data, task3.Data)
-				assert.Equal(t, uint8(1), task3.Attempts)
+				require.NotNil(t, task2)
+				assert.Equal(t, task2.ID, id)
+				assert.Equal(t, task1.Data, task2.Data)
+				assert.Equal(t, uint8(1), task2.Attempts)
+
+				task1Data, err := q.Data(context.Background(), task1.ID)
+				require.NoError(t, err)
+				assert.Equal(t, task1Data.ID, task1.ID)
+				assert.Equal(t, task1Data.Data, task1.Data)
+				assert.IsType(t, &TaskResultError{}, task1Data.Result)
+				assert.Equal(t, "failed", task1Data.Result.(*TaskResultError).Error)
+				assert.Equal(t, task2.ID, task1Data.Result.(*TaskResultError).NextAttempt)
 			},
 		},
 		{
@@ -473,12 +456,12 @@ func TestTaskQueue_Return(t *testing.T) {
 }
 
 func claimAndFail[T any](t *testing.T, q TaskQueue[T], lockTimeout time.Duration) TaskID {
-	task2, err := q.Dequeue(context.Background(), lockTimeout, 10*time.Millisecond)
+	task, err := q.Dequeue(context.Background(), lockTimeout, 10*time.Millisecond)
 	require.NoError(t, err)
-	require.NotNil(t, task2)
+	require.NotNil(t, task)
 
-	id, err := q.Return(context.Background(), task2.ID, errors.New("failed"))
+	id, err := q.Return(context.Background(), task.ID, errors.New("failed"))
 	require.NoError(t, err)
-	assert.NotEqual(t, task2.ID, id)
+	assert.NotEqual(t, task.ID, id)
 	return id
 }

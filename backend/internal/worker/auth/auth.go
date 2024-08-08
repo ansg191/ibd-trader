@@ -104,7 +104,7 @@ func waitForTask(
 					return
 				}
 			} else {
-				err = queue.Complete(ctx, task.ID, nil)
+				err = queue.Complete(ctx, task.ID, "")
 				if err != nil {
 					slog.ErrorContext(ctx, "Failed to complete task", "error", err)
 					return

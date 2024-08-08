@@ -151,8 +151,13 @@ WHERE r.id = $1;`, id)
 	return &info, nil
 }
 
-func AddAnalysis(ctx context.Context, exec Executor, ratingId string, analysis *analyzer.Analysis) error {
-	_, err := exec.ExecContext(ctx, `
+func AddAnalysis(
+	ctx context.Context,
+	exec Executor,
+	ratingId string,
+	analysis *analyzer.Analysis,
+) (id string, err error) {
+	err = exec.QueryRowContext(ctx, `
 UPDATE chart_analysis ca
 SET processed  = true,
     action     = $2,
@@ -161,14 +166,15 @@ SET processed  = true,
     confidence = $5
 FROM ratings r
 WHERE r.id = $1
-  AND r.chart_analysis = ca.id;`,
+  AND r.chart_analysis = ca.id
+RETURNING ca.id;`,
 		ratingId,
 		analysis.Action,
 		analysis.Price.Display(),
 		analysis.Reason,
 		analysis.Confidence,
-	)
-	return err
+	).Scan(&id)
+	return id, err
 }
 
 type Stock struct {

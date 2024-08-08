@@ -7,6 +7,7 @@ import (
 	"encoding/gob"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
 	"reflect"
 	"strconv"
@@ -21,6 +22,10 @@ type Encoding uint8
 const (
 	EncodingJSON Encoding = iota
 	EncodingGob
+
+	ResultKey      = "result"
+	ErrorKey       = "error"
+	NextAttemptKey = "next_attempt"
 )
 
 var MaxAttempts = 3
@@ -48,7 +53,7 @@ type TaskQueue[T any] interface {
 	Extend(ctx context.Context, taskID TaskID) error
 
 	// Complete marks a task as complete. Optionally, an error can be provided to store additional information.
-	Complete(ctx context.Context, taskID TaskID, err error) error
+	Complete(ctx context.Context, taskID TaskID, result string) error
 
 	// Data returns the info of a task.
 	Data(ctx context.Context, taskID TaskID) (TaskInfo[T], error)
@@ -74,11 +79,25 @@ type TaskInfo[T any] struct {
 	Data T
 	// Attempts is the number of times the task has been attempted. Stored in stream.
 	Attempts uint8
-	// Done is true if the task has been completed. True if ID in completed hash
-	Done bool
-	// Error is the error message if the task has failed. Stored in completed hash.
-	Error string
+	// Result is the result of the task. Stored in a hash.
+	Result isTaskResult
 }
+
+type isTaskResult interface {
+	isTaskResult()
+}
+
+type TaskResultSuccess struct {
+	Result string
+}
+
+type TaskResultError struct {
+	Error       string
+	NextAttempt TaskID
+}
+
+func (*TaskResultSuccess) isTaskResult() {}
+func (*TaskResultError) isTaskResult()   {}
 
 type TaskID struct {
 	timestamp time.Time
@@ -125,19 +144,16 @@ type taskQueue[T any] struct {
 	streamKey string
 	groupName string
 
-	completedSetKey string
-
 	workerName string
 }
 
 func New[T any](ctx context.Context, rdb *redis.Client, name string, workerName string, opts ...Option[T]) (TaskQueue[T], error) {
 	tq := &taskQueue[T]{
-		rdb:             rdb,
-		encoding:        EncodingJSON,
-		streamKey:       "taskqueue:" + name,
-		groupName:       "default",
-		completedSetKey: "taskqueue:" + name + ":completed",
-		workerName:      workerName,
+		rdb:        rdb,
+		encoding:   EncodingJSON,
+		streamKey:  "taskqueue:" + name,
+		groupName:  "default",
+		workerName: workerName,
 	}
 
 	for _, opt := range opts {
@@ -244,34 +260,29 @@ func (q *taskQueue[T]) Data(ctx context.Context, taskID TaskID) (TaskInfo[T], er
 		return TaskInfo[T]{}, err
 	}
 
-	tErr, err := q.rdb.HGet(ctx, q.completedSetKey, taskID.String()).Result()
-	if err != nil && !errors.Is(err, redis.Nil) {
-		return TaskInfo[T]{}, err
+	t.Result, err = q.getResult(ctx, taskID)
+	if err != nil {
+		return TaskInfo[T]{}, nil
 	}
-
-	if errors.Is(err, redis.Nil) {
-		return t, nil
-	}
-
-	t.Done = true
-	t.Error = tErr
 	return t, nil
 }
 
-func (q *taskQueue[T]) Complete(ctx context.Context, taskID TaskID, err error) error {
-	_, err = q.rdb.TxPipelined(ctx, func(pipe redis.Pipeliner) error {
-		pipe.XAck(ctx, q.streamKey, q.groupName, taskID.String())
-		//xdel = pipe.XDel(ctx, q.streamKey, taskID.String())
-		//pipe.SAdd(ctx, q.completedSetKey, taskID.String())
-		if err != nil {
-			pipe.HSet(ctx, q.completedSetKey, taskID.String(), err.Error())
-		} else {
-			pipe.HSet(ctx, q.completedSetKey, taskID.String(), "")
-		}
-		return nil
-	})
-	return err
+func (q *taskQueue[T]) Complete(ctx context.Context, taskID TaskID, result string) error {
+	return q.ack(ctx, taskID, false, result)
 }
+
+var retScript = redis.NewScript(`
+local stream_key = KEYS[1]
+local hash_key = KEYS[2]
+
+-- Re-add the task to the stream
+local task_id = redis.call('XADD', stream_key, '*', unpack(ARGV))
+
+-- Update the hash key to point to the new task
+redis.call('HSET', hash_key, 'next_attempt', task_id)
+
+return task_id
+`)
 
 func (q *taskQueue[T]) Return(ctx context.Context, taskID TaskID, err1 error) (TaskID, error) {
 	msgs, err := q.rdb.XRange(ctx, q.streamKey, taskID.String(), taskID.String()).Result()
@@ -282,8 +293,13 @@ func (q *taskQueue[T]) Return(ctx context.Context, taskID TaskID, err1 error) (T
 		return TaskID{}, ErrTaskNotFound
 	}
 
-	// Complete the task
-	err = q.Complete(ctx, taskID, err1)
+	var ackMsg string
+	if err1 != nil {
+		ackMsg = err1.Error()
+	}
+
+	// Ack the task
+	err = q.ack(ctx, taskID, true, ackMsg)
 	if err != nil {
 		return TaskID{}, err
 	}
@@ -306,18 +322,26 @@ func (q *taskQueue[T]) Return(ctx context.Context, taskID TaskID, err1 error) (T
 		return TaskID{}, nil
 	}
 
-	values, err := encode[T](task, q.encoding)
+	valuesMap, err := encode[T](task, q.encoding)
 	if err != nil {
 		return TaskID{}, err
 	}
-	newTaskId, err := q.rdb.XAdd(ctx, &redis.XAddArgs{
-		Stream: q.streamKey,
-		Values: values,
-	}).Result()
+
+	values := make([]string, 0, len(valuesMap)*2)
+	for k, v := range valuesMap {
+		values = append(values, k, v)
+	}
+
+	keys := []string{
+		q.streamKey,
+		fmt.Sprintf("%s:%s", q.streamKey, taskID.String()),
+	}
+	newTaskId, err := retScript.Run(ctx, q.rdb, keys, values).Result()
 	if err != nil {
 		return TaskID{}, err
 	}
-	return ParseTaskID(newTaskId)
+
+	return ParseTaskID(newTaskId.(string))
 }
 
 func (q *taskQueue[T]) List(ctx context.Context, start, end TaskID, count int64) ([]TaskInfo[T], error) {
@@ -345,30 +369,43 @@ func (q *taskQueue[T]) List(ctx context.Context, start, end TaskID, count int64)
 		return []TaskInfo[T]{}, nil
 	}
 
-	ids := make([]string, len(msgs))
-	for i, msg := range msgs {
-		ids[i] = msg.ID
-	}
-	errs, err := q.rdb.HMGet(ctx, q.completedSetKey, ids...).Result()
-	if err != nil {
-		return nil, err
-	}
-	if len(errs) != len(msgs) {
-		return nil, errors.New("SMIsMember returned wrong number of results")
-	}
-
 	tasks := make([]TaskInfo[T], len(msgs))
 	for i := range msgs {
 		tasks[i], err = decode[T](&msgs[i], q.encoding)
 		if err != nil {
 			return nil, err
 		}
-		tasks[i].Done = errs[i] != nil
-		if tasks[i].Done {
-			tasks[i].Error = errs[i].(string)
+
+		tasks[i].Result, err = q.getResult(ctx, tasks[i].ID)
+		if err != nil {
+			return nil, err
 		}
 	}
+
 	return tasks, nil
+}
+
+func (q *taskQueue[T]) getResult(ctx context.Context, taskID TaskID) (isTaskResult, error) {
+	key := fmt.Sprintf("%s:%s", q.streamKey, taskID.String())
+	results, err := q.rdb.HMGet(ctx, key, ResultKey, ErrorKey, NextAttemptKey).Result()
+	if err != nil {
+		return nil, err
+	}
+
+	var ret isTaskResult
+	if results[0] != nil {
+		ret = &TaskResultSuccess{Result: results[0].(string)}
+	} else if results[1] != nil {
+		ret = &TaskResultError{Error: results[1].(string)}
+		if results[2] != nil {
+			nextAttempt, err := ParseTaskID(results[2].(string))
+			if err != nil {
+				return nil, err
+			}
+			ret.(*TaskResultError).NextAttempt = nextAttempt
+		}
+	}
+	return ret, nil
 }
 
 func (q *taskQueue[T]) recover(ctx context.Context, idleTimeout time.Duration) (*TaskInfo[T], error) {
@@ -394,6 +431,20 @@ func (q *taskQueue[T]) recover(ctx context.Context, idleTimeout time.Duration) (
 		return nil, err
 	}
 	return &task, nil
+}
+
+func (q *taskQueue[T]) ack(ctx context.Context, taskID TaskID, errored bool, msg string) error {
+	key := fmt.Sprintf("%s:%s", q.streamKey, taskID.String())
+	_, err := q.rdb.TxPipelined(ctx, func(pipe redis.Pipeliner) error {
+		pipe.XAck(ctx, q.streamKey, q.groupName, taskID.String())
+		if errored {
+			pipe.HSet(ctx, key, ErrorKey, msg)
+		} else {
+			pipe.HSet(ctx, key, ResultKey, msg)
+		}
+		return nil
+	})
+	return err
 }
 
 func decode[T any](msg *redis.XMessage, encoding Encoding) (task TaskInfo[T], err error) {
