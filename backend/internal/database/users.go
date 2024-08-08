@@ -83,7 +83,11 @@ func AddIBDCreds(
 		_ = tx.Rollback()
 	}(tx)
 
-	keyId, err := AddKey(ctx, tx, keyName, encryptedKey)
+	var keyId int
+	err = tx.QueryRowContext(ctx, `
+INSERT INTO keys (kms_key_name, encrypted_key)
+VALUES ($1, $2)
+RETURNING id;`, keyName, encryptedKey).Scan(&keyId)
 	if err != nil {
 		return fmt.Errorf("unable to add ibd creds key: %w", err)
 	}
