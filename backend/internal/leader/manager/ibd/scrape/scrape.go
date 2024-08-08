@@ -23,7 +23,7 @@ const (
 // Manager is responsible for sending scraping tasks to the workers.
 type Manager struct {
 	client   *ibd.Client
-	store    database.StockStore
+	db       database.Executor
 	queue    taskqueue.TaskQueue[TaskInfo]
 	schedule cron.Schedule
 	pubsub   *redis.PubSub
@@ -32,7 +32,7 @@ type Manager struct {
 func New(
 	ctx context.Context,
 	client *ibd.Client,
-	store database.StockStore,
+	db database.Executor,
 	redis *redis.Client,
 	schedule cron.Schedule,
 ) (*Manager, error) {
@@ -49,7 +49,7 @@ func New(
 
 	return &Manager{
 		client:   client,
-		store:    store,
+		db:       db,
 		queue:    queue,
 		schedule: schedule,
 		pubsub:   redis.Subscribe(ctx, Channel),
@@ -107,7 +107,7 @@ func (m *Manager) scrapeIBD50(ctx context.Context, deadline time.Time) {
 
 	for _, stock := range stocks {
 		// Add stock to DB
-		err = m.store.AddStock(ctx, database.Stock{
+		err = database.AddStock(ctx, m.db, database.Stock{
 			Symbol: stock.Symbol,
 			Name:   stock.Name,
 			IBDUrl: stock.QuoteURL.String(),
@@ -118,7 +118,7 @@ func (m *Manager) scrapeIBD50(ctx context.Context, deadline time.Time) {
 		}
 
 		// Add ranking to Db
-		err = m.store.AddRanking(ctx, stock.Symbol, int(stock.Rank), 0)
+		err = database.AddRanking(ctx, m.db, stock.Symbol, int(stock.Rank), 0)
 		if err != nil {
 			slog.ErrorContext(ctx, "failed to add ranking", "error", err)
 			continue

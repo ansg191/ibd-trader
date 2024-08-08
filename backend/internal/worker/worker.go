@@ -12,6 +12,7 @@ import (
 	"github.com/ansg191/ibd-trader-backend/internal/analyzer"
 	"github.com/ansg191/ibd-trader-backend/internal/database"
 	"github.com/ansg191/ibd-trader-backend/internal/ibd"
+	"github.com/ansg191/ibd-trader-backend/internal/keys"
 	"github.com/ansg191/ibd-trader-backend/internal/leader/manager"
 	analyzer2 "github.com/ansg191/ibd-trader-backend/internal/worker/analyzer"
 	"github.com/ansg191/ibd-trader-backend/internal/worker/auth"
@@ -30,7 +31,8 @@ func StartWorker(
 	ctx context.Context,
 	ibdClient *ibd.Client,
 	client *redis.Client,
-	db database.Database,
+	db database.TransactionExecutor,
+	kms keys.KeyManagementService,
 	a analyzer.Analyzer,
 ) error {
 	// Get the worker name.
@@ -49,7 +51,7 @@ func StartWorker(
 		return scraper.RunScraper(ctx, client, ibdClient, db, name)
 	})
 	g.Go(func() error {
-		return auth.RunAuthScraper(ctx, ibdClient, client, db, db, name)
+		return auth.RunAuthScraper(ctx, ibdClient, client, db, kms, name)
 	})
 	g.Go(func() error {
 		return analyzer2.RunAnalyzer(ctx, client, a, db, name)

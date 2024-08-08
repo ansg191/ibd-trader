@@ -7,6 +7,7 @@ import (
 	pb "github.com/ansg191/ibd-trader-backend/api/gen/idb/user/v1"
 	"github.com/ansg191/ibd-trader-backend/internal/database"
 	"github.com/ansg191/ibd-trader-backend/internal/ibd"
+	"github.com/ansg191/ibd-trader-backend/internal/keys"
 
 	"github.com/mennanov/fmutils"
 	"google.golang.org/grpc/codes"
@@ -17,26 +18,28 @@ import (
 type Server struct {
 	pb.UnimplementedUserServiceServer
 
-	user   database.UserStore
-	cookie database.CookieSource
-	client *ibd.Client
+	db      database.TransactionExecutor
+	kms     keys.KeyManagementService
+	keyName string
+	client  *ibd.Client
 }
 
-func New(userStore database.UserStore, cookieStore database.CookieStore, client *ibd.Client) *Server {
+func New(db database.TransactionExecutor, kms keys.KeyManagementService, keyName string, client *ibd.Client) *Server {
 	return &Server{
-		user:   userStore,
-		cookie: cookieStore,
-		client: client,
+		db:      db,
+		kms:     kms,
+		keyName: keyName,
+		client:  client,
 	}
 }
 
 func (u *Server) CreateUser(ctx context.Context, request *pb.CreateUserRequest) (*pb.CreateUserResponse, error) {
-	err := u.user.AddUser(ctx, request.Subject)
+	err := database.AddUser(ctx, u.db, request.Subject)
 	if err != nil {
 		return nil, status.Errorf(codes.Internal, "unable to create user: %v", err)
 	}
 
-	user, err := u.user.GetUser(ctx, request.Subject)
+	user, err := database.GetUser(ctx, u.db, request.Subject)
 	if err != nil {
 		return nil, status.Errorf(codes.Internal, "unable to get user: %v", err)
 	}
@@ -51,7 +54,7 @@ func (u *Server) CreateUser(ctx context.Context, request *pb.CreateUserRequest) 
 }
 
 func (u *Server) GetUser(ctx context.Context, request *pb.GetUserRequest) (*pb.GetUserResponse, error) {
-	user, err := u.user.GetUser(ctx, request.Subject)
+	user, err := database.GetUser(ctx, u.db, request.Subject)
 	if errors.Is(err, database.ErrUserNotFound) {
 		return nil, status.New(codes.NotFound, "user not found").Err()
 	}
@@ -88,7 +91,7 @@ func (u *Server) UpdateUser(ctx context.Context, request *pb.UpdateUserRequest) 
 		(newUser.IbdPassword != existingUser.IbdPassword ||
 			newUser.IbdUsername != existingUser.IbdUsername) {
 		// Update IBD creds
-		err = u.user.AddIBDCreds(ctx, newUser.Subject, *newUser.IbdUsername, *newUser.IbdPassword)
+		err = database.AddIBDCreds(ctx, u.db, u.kms, u.keyName, newUser.Subject, *newUser.IbdUsername, *newUser.IbdPassword)
 		if err != nil {
 			return nil, status.Errorf(codes.Internal, "unable to update user: %v", err)
 		}
@@ -119,7 +122,7 @@ func (u *Server) CheckIBDUsername(ctx context.Context, req *pb.CheckIBDUsernameR
 
 func (u *Server) AuthenticateUser(ctx context.Context, req *pb.AuthenticateUserRequest) (*pb.AuthenticateUserResponse, error) {
 	// Check if user has cookies
-	cookies, err := u.cookie.GetCookies(ctx, req.Subject, false)
+	cookies, err := database.GetCookies(ctx, u.db, u.kms, req.Subject, false)
 	if err != nil {
 		return nil, status.Errorf(codes.Internal, "unable to get cookies: %v", err)
 	}
@@ -131,7 +134,7 @@ func (u *Server) AuthenticateUser(ctx context.Context, req *pb.AuthenticateUserR
 
 	// Authenticate user
 	// Get IBD creds
-	username, password, err := u.user.GetIBDCreds(ctx, req.Subject)
+	username, password, err := database.GetIBDCreds(ctx, u.db, u.kms, req.Subject)
 	if errors.Is(err, database.ErrIBDCredsNotFound) {
 		return nil, status.New(codes.NotFound, "User has no IDB creds").Err()
 	}

@@ -3,35 +3,70 @@ package taskqueue
 import (
 	"context"
 	"errors"
-	"os"
+	"fmt"
+	"log"
 	"testing"
 	"time"
 
+	"github.com/ory/dockertest/v3"
+	"github.com/ory/dockertest/v3/docker"
 	"github.com/redis/go-redis/v9"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-func getRedisClient() *redis.Client {
-	addr := os.Getenv("REDIS_ADDR")
-	if addr == "" {
-		addr = "localhost:6379"
+var client *redis.Client
+
+func TestMain(m *testing.M) {
+	pool, err := dockertest.NewPool("")
+	if err != nil {
+		log.Fatalf("Could not create pool: %s", err)
 	}
 
-	return redis.NewClient(&redis.Options{
-		Addr: addr,
+	err = pool.Client.Ping()
+	if err != nil {
+		log.Fatalf("Could not connect to Docker: %s", err)
+	}
+
+	//resource, err := pool.Run("redis", "7", nil)
+	resource, err := pool.RunWithOptions(&dockertest.RunOptions{
+		Repository: "redis",
+		Tag:        "7",
+	}, func(config *docker.HostConfig) {
+		config.AutoRemove = true
+		config.RestartPolicy = docker.RestartPolicy{Name: "no"}
 	})
+	if err != nil {
+		log.Fatalf("Could not start resource: %s", err)
+	}
+
+	_ = resource.Expire(60)
+
+	if err = pool.Retry(func() error {
+		client = redis.NewClient(&redis.Options{
+			Addr: fmt.Sprintf("localhost:%s", resource.GetPort("6379/tcp")),
+		})
+		return client.Ping(context.Background()).Err()
+	}); err != nil {
+		log.Fatalf("Could not connect to redis: %s", err)
+	}
+
+	defer func() {
+		if err = client.Close(); err != nil {
+			log.Printf("Could not close client: %s", err)
+		}
+		if err = pool.Purge(resource); err != nil {
+			log.Fatalf("Could not purge resource: %s", err)
+		}
+	}()
+
+	m.Run()
 }
 
 func TestTaskQueue(t *testing.T) {
 	if testing.Short() {
 		t.Skip()
 	}
-
-	client := getRedisClient()
-	defer func(client *redis.Client) {
-		_ = client.Close()
-	}(client)
 
 	lockTimeout := 100 * time.Millisecond
 
@@ -214,11 +249,6 @@ func TestTaskQueue_List(t *testing.T) {
 		t.Skip()
 	}
 
-	client := getRedisClient()
-	defer func(client *redis.Client) {
-		_ = client.Close()
-	}(client)
-
 	tests := []struct {
 		name string
 		f    func(t *testing.T)
@@ -378,15 +408,9 @@ func TestTaskQueue_List(t *testing.T) {
 }
 
 func TestTaskQueue_Return(t *testing.T) {
-
 	if testing.Short() {
 		t.Skip()
 	}
-
-	client := getRedisClient()
-	defer func(client *redis.Client) {
-		_ = client.Close()
-	}(client)
 
 	lockTimeout := 100 * time.Millisecond
 

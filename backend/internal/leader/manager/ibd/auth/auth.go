@@ -20,13 +20,13 @@ const (
 // Manager is responsible for sending authentication tasks to the workers.
 type Manager struct {
 	queue    taskqueue.TaskQueue[TaskInfo]
-	store    database.UserStore
+	db       database.Executor
 	schedule cron.Schedule
 }
 
 func New(
 	ctx context.Context,
-	store database.UserStore,
+	db database.Executor,
 	rClient *redis.Client,
 	schedule cron.Schedule,
 ) (*Manager, error) {
@@ -43,7 +43,7 @@ func New(
 
 	return &Manager{
 		queue:    queue,
-		store:    store,
+		db:       db,
 		schedule: schedule,
 	}, nil
 }
@@ -84,7 +84,7 @@ func (m *Manager) scrapeCookies(ctx context.Context, deadline time.Time) {
 	defer cancel()
 
 	// Get all users with IBD credentials
-	users, err := m.store.ListUsers(ctx, true)
+	users, err := database.ListUsers(ctx, m.db, true)
 	if err != nil {
 		slog.ErrorContext(ctx, "failed to get users", "error", err)
 		return

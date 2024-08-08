@@ -22,11 +22,11 @@ const ScrapeOperationPrefix = "scrape"
 type Server struct {
 	pb.UnimplementedStockServiceServer
 
-	db    database.StockStore
+	db    database.Executor
 	queue taskqueue.TaskQueue[scrape.TaskInfo]
 }
 
-func New(db database.StockStore, queue taskqueue.TaskQueue[scrape.TaskInfo]) *Server {
+func New(db database.Executor, queue taskqueue.TaskQueue[scrape.TaskInfo]) *Server {
 	return &Server{db: db, queue: queue}
 }
 
