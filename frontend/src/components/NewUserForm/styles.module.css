@@ -1,0 +1,13 @@
+@keyframes smooth-appear {
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.passwordForm {
+    margin-top: 1rem;
+    transform: translateY(-5rem);
+    opacity: 0;
+    animation: smooth-appear 1s ease forwards;
+}
