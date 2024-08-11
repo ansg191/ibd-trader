@@ -2,8 +2,10 @@ name: Buf CI
 
 on:
   push:
+    paths: [ api/**/* ]
   pull_request:
     types: [opened, synchronize, reopened, labeled, unlabeled]
+    paths: [ api/**/* ]
   delete:
 
 permissions:
