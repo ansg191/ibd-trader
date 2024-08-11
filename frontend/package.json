@@ -7,14 +7,22 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
+    "generate": "make -C src/api generate-js",
     "prettier-check": "prettier --check .",
     "prettier-write": "prettier --write ."
   },
   "dependencies": {
     "@auth0/nextjs-auth0": "^3.5.0",
+    "@bufbuild/protobuf": "^1.10.0",
+    "@connectrpc/connect-node": "^1.4.0",
+    "@fortawesome/fontawesome-svg-core": "^6.6.0",
+    "@fortawesome/free-solid-svg-icons": "^6.6.0",
+    "@fortawesome/react-fontawesome": "^0.2.2",
     "next": "14.2.5",
     "react": "^18",
-    "react-dom": "^18"
+    "react-dom": "^18",
+    "server-only": "^0.0.1",
+    "zod": "^3.23.8"
   },
   "devDependencies": {
     "@types/node": "^20",
