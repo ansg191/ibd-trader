@@ -8,7 +8,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/ansg191/ibd-trader-backend/internal/keys"
+	"github.com/ansg191/ibd-trader/backend/internal/keys"
 )
 
 func GetAnyCookie(ctx context.Context, exec Executor, kms keys.KeyManagementService) (*IBDCookie, error) {

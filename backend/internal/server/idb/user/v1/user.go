@@ -4,10 +4,10 @@ import (
 	"context"
 	"errors"
 
-	pb "github.com/ansg191/ibd-trader-backend/api/gen/idb/user/v1"
-	"github.com/ansg191/ibd-trader-backend/internal/database"
-	"github.com/ansg191/ibd-trader-backend/internal/ibd"
-	"github.com/ansg191/ibd-trader-backend/internal/keys"
+	pb "github.com/ansg191/ibd-trader/backend/api/idb/user/v1"
+	"github.com/ansg191/ibd-trader/backend/internal/database"
+	"github.com/ansg191/ibd-trader/backend/internal/ibd"
+	"github.com/ansg191/ibd-trader/backend/internal/keys"
 
 	"github.com/mennanov/fmutils"
 	"google.golang.org/grpc/codes"

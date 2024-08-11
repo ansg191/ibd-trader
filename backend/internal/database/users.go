@@ -6,7 +6,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/ansg191/ibd-trader-backend/internal/keys"
+	"github.com/ansg191/ibd-trader/backend/internal/keys"
 )
 
 var ErrUserNotFound = fmt.Errorf("user not found")

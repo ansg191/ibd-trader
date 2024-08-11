@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ansg191/ibd-trader-backend/internal/analyzer"
-	"github.com/ansg191/ibd-trader-backend/internal/utils"
+	"github.com/ansg191/ibd-trader/backend/internal/analyzer"
+	"github.com/ansg191/ibd-trader/backend/internal/utils"
 
 	"github.com/Rhymond/go-money"
 	"github.com/sashabaranov/go-openai"

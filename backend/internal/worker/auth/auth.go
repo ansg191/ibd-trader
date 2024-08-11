@@ -8,11 +8,11 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/ansg191/ibd-trader-backend/internal/database"
-	"github.com/ansg191/ibd-trader-backend/internal/ibd"
-	"github.com/ansg191/ibd-trader-backend/internal/keys"
-	"github.com/ansg191/ibd-trader-backend/internal/leader/manager/ibd/auth"
-	"github.com/ansg191/ibd-trader-backend/internal/redis/taskqueue"
+	"github.com/ansg191/ibd-trader/backend/internal/database"
+	"github.com/ansg191/ibd-trader/backend/internal/ibd"
+	"github.com/ansg191/ibd-trader/backend/internal/keys"
+	"github.com/ansg191/ibd-trader/backend/internal/leader/manager/ibd/auth"
+	"github.com/ansg191/ibd-trader/backend/internal/redis/taskqueue"
 
 	"github.com/redis/go-redis/v9"
 )

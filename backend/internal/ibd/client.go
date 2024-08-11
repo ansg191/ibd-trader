@@ -7,9 +7,9 @@ import (
 	"net/http"
 	"slices"
 
-	"github.com/ansg191/ibd-trader-backend/internal/database"
-	"github.com/ansg191/ibd-trader-backend/internal/ibd/transport"
-	"github.com/ansg191/ibd-trader-backend/internal/keys"
+	"github.com/ansg191/ibd-trader/backend/internal/database"
+	"github.com/ansg191/ibd-trader/backend/internal/ibd/transport"
+	"github.com/ansg191/ibd-trader/backend/internal/keys"
 )
 
 var ErrNoAvailableCookies = errors.New("no available cookies")

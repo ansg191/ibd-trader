@@ -6,9 +6,9 @@ import (
 	"database/sql/driver"
 	"errors"
 
-	pb "github.com/ansg191/ibd-trader-backend/api/gen/idb/stock/v1"
-	"github.com/ansg191/ibd-trader-backend/internal/analyzer"
-	"github.com/ansg191/ibd-trader-backend/internal/utils"
+	pb "github.com/ansg191/ibd-trader/backend/api/idb/stock/v1"
+	"github.com/ansg191/ibd-trader/backend/internal/analyzer"
+	"github.com/ansg191/ibd-trader/backend/internal/utils"
 
 	"github.com/Rhymond/go-money"
 )

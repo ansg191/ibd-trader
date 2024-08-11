@@ -1,8 +1,8 @@
 package config
 
 import (
-	"github.com/ansg191/ibd-trader-backend/internal/keys"
-	"github.com/ansg191/ibd-trader-backend/internal/leader/manager/ibd"
+	"github.com/ansg191/ibd-trader/backend/internal/keys"
+	"github.com/ansg191/ibd-trader/backend/internal/leader/manager/ibd"
 
 	"github.com/spf13/viper"
 )

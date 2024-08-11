@@ -1,6 +1,6 @@
 package ibd
 
-import "github.com/ansg191/ibd-trader-backend/internal/ibd/transport"
+import "github.com/ansg191/ibd-trader/backend/internal/ibd/transport"
 
 type optionFunc func(*options)
 

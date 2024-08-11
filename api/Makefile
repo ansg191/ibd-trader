@@ -5,15 +5,15 @@ GEN_DIR = gen
 BUF = buf
 
 # Targets
-.PHONY: all lint generate generate-js clean
+.PHONY: all lint generate-go generate-js clean
 
 all: lint generate
 
 lint:
 	$(BUF) lint
 
-generate:
-	$(BUF) generate --template buf.gen.yaml
+generate-go:
+	$(BUF) generate --template buf.gen.go.yaml
 
 generate-js:
 	$(BUF) generate --template buf.gen.js.yaml --include-imports

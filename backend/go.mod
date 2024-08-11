@@ -1,4 +1,4 @@
-module github.com/ansg191/ibd-trader-backend
+module github.com/ansg191/ibd-trader/backend
 
 go 1.22.0
 

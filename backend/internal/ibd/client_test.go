@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ansg191/ibd-trader-backend/internal/database"
-	"github.com/ansg191/ibd-trader-backend/internal/keys"
+	"github.com/ansg191/ibd-trader/backend/internal/database"
+	"github.com/ansg191/ibd-trader/backend/internal/keys"
 	_ "github.com/lib/pq"
 	"github.com/ory/dockertest/v3"
 	"github.com/ory/dockertest/v3/docker"

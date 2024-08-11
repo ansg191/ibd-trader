@@ -7,21 +7,21 @@ import (
 	"net"
 
 	"cloud.google.com/go/longrunning/autogen/longrunningpb"
-	spb "github.com/ansg191/ibd-trader-backend/api/gen/idb/stock/v1"
-	upb "github.com/ansg191/ibd-trader-backend/api/gen/idb/user/v1"
-	"github.com/ansg191/ibd-trader-backend/internal/database"
-	"github.com/ansg191/ibd-trader-backend/internal/ibd"
-	"github.com/ansg191/ibd-trader-backend/internal/keys"
-	"github.com/ansg191/ibd-trader-backend/internal/leader/manager/ibd/scrape"
-	"github.com/ansg191/ibd-trader-backend/internal/redis/taskqueue"
-	"github.com/ansg191/ibd-trader-backend/internal/server/idb/stock/v1"
-	"github.com/ansg191/ibd-trader-backend/internal/server/idb/user/v1"
+	spb "github.com/ansg191/ibd-trader/backend/api/idb/stock/v1"
+	upb "github.com/ansg191/ibd-trader/backend/api/idb/user/v1"
+	"github.com/ansg191/ibd-trader/backend/internal/database"
+	"github.com/ansg191/ibd-trader/backend/internal/ibd"
+	"github.com/ansg191/ibd-trader/backend/internal/keys"
+	"github.com/ansg191/ibd-trader/backend/internal/leader/manager/ibd/scrape"
+	"github.com/ansg191/ibd-trader/backend/internal/redis/taskqueue"
+	"github.com/ansg191/ibd-trader/backend/internal/server/idb/stock/v1"
+	"github.com/ansg191/ibd-trader/backend/internal/server/idb/user/v1"
 	"github.com/redis/go-redis/v9"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/reflection"
 )
 
-//go:generate make -C ../../api/ generate
+//go:generate make -C ../../../api/ generate-go
 
 type Server struct {
 	s    *grpc.Server
